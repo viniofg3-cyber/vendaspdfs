@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard de Vendas — PDFs Concurso</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f1117;color:#e8eaf0;min-height:100vh}
+.topbar{background:#161b27;border-bottom:1px solid #2a2f45;padding:14px 24px;display:flex;align-items:center;gap:12px}
+.topbar h1{font-size:18px;font-weight:600;color:#fff}
+.topbar span{font-size:12px;color:#7b82a0;background:#1e2436;padding:3px 10px;border-radius:20px}
+.container{max-width:1200px;margin:0 auto;padding:24px 20px}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:24px}
+.kpi{background:#1a1f30;border:1px solid #2a2f45;border-radius:12px;padding:16px}
+.kpi-label{font-size:11px;color:#7b82a0;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.kpi-value{font-size:24px;font-weight:700;color:#fff}
+.kpi-sub{font-size:11px;color:#5a6080;margin-top:4px}
+.kpi.green .kpi-value{color:#4ade80}
+.kpi.blue .kpi-value{color:#60a5fa}
+.kpi.amber .kpi-value{color:#fbbf24}
+.kpi.purple .kpi-value{color:#a78bfa}
+.section{background:#1a1f30;border:1px solid #2a2f45;border-radius:12px;padding:20px;margin-bottom:20px}
+.section-title{font-size:13px;font-weight:600;color:#9ba3c0;text-transform:uppercase;letter-spacing:.06em;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.filter-btn{padding:6px 14px;border-radius:20px;border:1px solid #2a2f45;background:#1a1f30;color:#7b82a0;cursor:pointer;font-size:12px;transition:.2s}
+.filter-btn:hover,.filter-btn.active{background:#252d45;border-color:#4a5280;color:#e8eaf0}
+.filter-btn.active{font-weight:600}
+.badge{display:inline-block;font-size:10px;padding:2px 8px;border-radius:20px;font-weight:600;white-space:nowrap}
+.b-ace{background:#1a3a2a;color:#4ade80;border:1px solid #2a5a3a}
+.b-acs{background:#1a2a3a;color:#60a5fa;border:1px solid #2a4a5a}
+.b-mentoria{background:#2a1a3a;color:#a78bfa;border:1px solid #4a2a5a}
+.b-kiwify{background:#3a2a1a;color:#fbbf24;border:1px solid #5a4a2a}
+.b-whats{background:#1a3a1a;color:#86efac;border:1px solid #2a5a2a}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:10px 12px;font-size:11px;color:#5a6080;font-weight:600;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid #2a2f45}
+td{padding:9px 12px;border-bottom:1px solid #1e2436;color:#c8d0e8}
+tr:hover td{background:#1e2436}
+tr:last-child td{border-bottom:none}
+.add-form{display:grid;grid-template-columns:1fr 90px 110px 100px auto;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid #2a2f45}
+.add-form input,.add-form select{padding:8px 12px;border-radius:8px;border:1px solid #2a2f45;background:#0f1117;color:#e8eaf0;font-size:13px}
+.add-form input::placeholder{color:#4a5280}
+.btn{padding:8px 16px;border-radius:8px;border:none;background:#3b5bdb;color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:.2s}
+.btn:hover{background:#4c6ef5}
+.btn-sm{padding:4px 10px;font-size:11px;border-radius:6px;border:1px solid #3b5bdb;background:transparent;color:#60a5fa;cursor:pointer}
+.btn-sm:hover{background:#1a2a4a}
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.stat-card{background:#0f1117;border:1px solid #2a2f45;border-radius:10px;padding:12px;text-align:center}
+.stat-val{font-size:18px;font-weight:700;color:#fff;margin-bottom:2px}
+.stat-lbl{font-size:10px;color:#5a6080;text-transform:uppercase}
+.table-wrap{max-height:380px;overflow-y:auto}
+.totline{font-size:13px;color:#7b82a0;margin-top:10px;display:flex;justify-content:space-between}
+.totline strong{color:#e8eaf0}
+.info-box{background:#1e2436;border:1px solid #2a2f45;border-radius:10px;padding:14px 16px;margin-bottom:12px;font-size:13px;color:#9ba3c0;line-height:1.6}
+.info-box b{color:#e8eaf0}
+.proj-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1e2436;font-size:13px}
+.proj-row:last-child{border-bottom:none}
+.proj-val{font-weight:600;color:#fff}
+@media(max-width:700px){.two-col{grid-template-columns:1fr}.add-form{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>📊 Dashboard de Vendas</h1>
+  <span>PDFs — Agente de Endemias &amp; ACS</span>
+  <span id="last-update" style="margin-left:auto"></span>
+</div>
+
+<div class="container">
+
+  <div class="kpi-grid" id="kpi-grid">
+    <div class="kpi green"><div class="kpi-label">💰 Total Geral</div><div class="kpi-value" id="k-total">—</div><div class="kpi-sub">Jul/25 → hoje</div></div>
+    <div class="kpi amber"><div class="kpi-label">🏆 Melhor Mês</div><div class="kpi-value">R$ 2.218</div><div class="kpi-sub">Setembro 2025</div></div>
+    <div class="kpi blue"><div class="kpi-label">📈 Média Mensal</div><div class="kpi-value" id="k-avg">—</div><div class="kpi-sub">Meses completos</div></div>
+    <div class="kpi purple"><div class="kpi-label">📦 Total de Vendas</div><div class="kpi-value" id="k-qtd">—</div><div class="kpi-sub">Todas as vendas</div></div>
+    <div class="kpi"><div class="kpi-label" id="k-mes-label">🟢 Mês atual</div><div class="kpi-value" id="k-maio" style="color:#4ade80">—</div><div class="kpi-sub" id="k-maio-sub">em andamento</div></div>
+    <div class="kpi"><div class="kpi-label" id="k-proj-label">🎯 Projeção mês</div><div class="kpi-value" id="k-proj" style="color:#fbbf24">—</div><div class="kpi-sub">estimativa fim do mês</div></div>
+  </div>
+
+  <div class="two-col">
+    <div class="section">
+      <div class="section-title">📅 Faturamento Mensal</div>
+      <div style="position:relative;height:220px"><canvas id="chartReceita" role="img" aria-label="Faturamento mensal"></canvas></div>
+    </div>
+    <div class="section">
+      <div class="section-title">📦 Vendas por Canal</div>
+      <div class="stats-row" id="canal-stats">
+        <div class="stat-card"><div class="stat-val" id="s-whats">—</div><div class="stat-lbl">📱 WhatsApp</div></div>
+        <div class="stat-card"><div class="stat-val" id="s-kiwify">—</div><div class="stat-lbl">🟠 Kiwify</div></div>
+        <div class="stat-card"><div class="stat-val" id="s-mentoria">—</div><div class="stat-lbl">🎓 Mentoria</div></div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-val" id="s-ace">—</div><div class="stat-lbl">🦟 ACE</div></div>
+        <div class="stat-card"><div class="stat-val" id="s-acs">—</div><div class="stat-lbl">🏥 ACS</div></div>
+        <div class="stat-card"><div class="stat-val" id="s-pdfs">—</div><div class="stat-lbl">📄 PDFs total</div></div>
+      </div>
+      <div style="position:relative;height:100px;margin-top:8px"><canvas id="chartPdf" role="img" aria-label="Quantidade de vendas por mês"></canvas></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">📋 Todas as Vendas</div>
+    <div class="filters" id="filter-mes"></div>
+    <div class="filters">
+      <button class="filter-btn active" onclick="setFiltro('canal','todos',this)">Todos canais</button>
+      <button class="filter-btn" onclick="setFiltro('canal','whatsapp',this)">📱 WhatsApp</button>
+      <button class="filter-btn" onclick="setFiltro('canal','kiwify',this)">🟠 Kiwify</button>
+      <button class="filter-btn" onclick="setFiltro('canal','mentoria',this)">🎓 Mentoria</button>
+      <button class="filter-btn" onclick="setFiltro('produto','ACE',this)" style="margin-left:12px">🦟 ACE</button>
+      <button class="filter-btn" onclick="setFiltro('produto','ACS',this)">🏥 ACS</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Nome</th><th>Produto</th><th>Canal</th><th>Data</th><th style="text-align:right">Valor</th></tr></thead>
+        <tbody id="sales-tbody"></tbody>
+      </table>
+    </div>
+    <div class="totline"><span id="count-info">— vendas encontradas</span><span>Total: <strong id="total-filtrado">R$ 0,00</strong></span></div>
+
+    <div class="add-form">
+      <input type="text" id="f-nome" placeholder="Nome do comprador" />
+      <input type="text" id="f-valor" placeholder="R$ valor" />
+      <select id="f-canal">
+        <option value="whatsapp">📱 WhatsApp</option>
+        <option value="kiwify">🟠 Kiwify</option>
+        <option value="mentoria">🎓 Mentoria</option>
+      </select>
+      <select id="f-produto">
+        <option value="ACE">🦟 ACE</option>
+        <option value="ACS">🏥 ACS</option>
+        <option value="Mentoria">🎓 Mentoria</option>
+      </select>
+      <button class="btn" onclick="addVenda()">＋ Adicionar</button>
+    </div>
+  </div>
+
+  <div class="info-box">
+    💡 <b>Dicas para hospedar no Replit:</b> Acesse <b>replit.com</b> → crie conta gratuita → clique em <b>"New Repl"</b> → escolha <b>HTML/CSS/JS</b> → substitua o conteúdo do <b>index.html</b> pelo código deste arquivo → clique em <b>Run</b> e você terá um link público! Para hospedar no <b>Netlify</b> (ainda mais fácil): acesse <b>netlify.com/drop</b> e arraste este arquivo direto para a página. Link pronto em segundos!
+  </div>
+
+</div>
+
+<script>
+// Mês atual calculado dinamicamente
+const _hoje = new Date();
+const _anoAtual = _hoje.getFullYear();
+const _mesAtual = _hoje.getMonth() + 1; // 1-12
+const _mesAtualKey = _anoAtual + '-' + String(_mesAtual).padStart(2,'0');
+const _NOMES_MES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const _mesAtualNome = _NOMES_MES[_mesAtual-1] + '/' + String(_anoAtual).slice(2);
+const _diasNoMes = new Date(_anoAtual, _mesAtual, 0).getDate();
+const _diaAtual = _hoje.getDate();
+
+const MESES_BASE = [
+  {mes:'2025-07',nome:'Jul/25',receita:316.00,vendas:9},
+  {mes:'2025-08',nome:'Ago/25',receita:1057.00,vendas:29},
+  {mes:'2025-09',nome:'Set/25',receita:2218.00,vendas:59},
+  {mes:'2025-10',nome:'Out/25',receita:1501.00,vendas:41},
+  {mes:'2025-11',nome:'Nov/25',receita:1152.00,vendas:30},
+  {mes:'2025-12',nome:'Dez/25',receita:952.88,vendas:24},
+  {mes:'2026-01',nome:'Jan/26',receita:1380.90,vendas:37},
+  {mes:'2026-02',nome:'Fev/26',receita:773.00,vendas:21},
+  {mes:'2026-03',nome:'Mar/26',receita:1143.90,vendas:28},
+  {mes:'2026-04',nome:'Abr/26',receita:859.86,vendas:21},
+  {mes:'2026-05',nome:'Mai/26',receita:1271.70,vendas:27},
+  {mes:_mesAtualKey,nome:_mesAtualNome,receita:0,vendas:0},
+];
+
+let vendas = [
+// ===== JULHO 2025 =====
+{id:1,mes:'2025-07',nome:'Naíara',valor:30,data:'26/07/2025',canal:'whatsapp',produto:'ACE'},
+{id:2,mes:'2025-07',nome:'Mauro',valor:30,data:'02/07/2025',canal:'whatsapp',produto:'ACE'},
+{id:3,mes:'2025-07',nome:'Fabiana',valor:30,data:'15/07/2025',canal:'whatsapp',produto:'ACE'},
+{id:4,mes:'2025-07',nome:'Lima',valor:30,data:'17/07/2025',canal:'whatsapp',produto:'ACE'},
+{id:5,mes:'2025-07',nome:'Francisco',valor:39,data:'21/07/2025',canal:'whatsapp',produto:'ACE'},
+{id:6,mes:'2025-07',nome:'Genor',valor:39,data:'22/07/2025',canal:'whatsapp',produto:'ACE'},
+{id:7,mes:'2025-07',nome:'Dara',valor:40,data:'24/07/2025',canal:'whatsapp',produto:'ACE'},
+{id:8,mes:'2025-07',nome:'Bedê',valor:39,data:'28/07/2025',canal:'whatsapp',produto:'ACE'},
+{id:9,mes:'2025-07',nome:'Isabele',valor:39,data:'31/07/2025',canal:'whatsapp',produto:'ACE'},
+// ===== AGOSTO 2025 =====
+{id:10,mes:'2025-08',nome:'Johanes',valor:30,data:'04/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:11,mes:'2025-08',nome:'Max Gabriel',valor:39,data:'07/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:12,mes:'2025-08',nome:'Vandy',valor:39,data:'08/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:13,mes:'2025-08',nome:'Rubili',valor:30,data:'10/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:14,mes:'2025-08',nome:'Mariana',valor:39,data:'11/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:15,mes:'2025-08',nome:'Marcelo',valor:39,data:'13/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:16,mes:'2025-08',nome:'Diego',valor:40,data:'14/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:17,mes:'2025-08',nome:'Maria',valor:39,data:'15/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:18,mes:'2025-08',nome:'Tainá',valor:20,data:'16/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:19,mes:'2025-08',nome:'Carlinhos Bike',valor:39,data:'18/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:20,mes:'2025-08',nome:'Davi',valor:39,data:'20/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:21,mes:'2025-08',nome:'Damião',valor:39,data:'20/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:22,mes:'2025-08',nome:'Vic',valor:39,data:'20/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:23,mes:'2025-08',nome:'Michel',valor:39,data:'21/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:24,mes:'2025-08',nome:'Renata',valor:39,data:'23/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:25,mes:'2025-08',nome:'Douglas',valor:31.68,data:'24/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:26,mes:'2025-08',nome:'Raque Firmino',valor:39,data:'24/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:27,mes:'2025-08',nome:'Isak',valor:31.68,data:'25/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:28,mes:'2025-08',nome:'Guilene',valor:39.68,data:'26/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:29,mes:'2025-08',nome:'Jéssica Salbarni',valor:33,data:'26/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:30,mes:'2025-08',nome:'Duciclei Ramos',valor:40,data:'27/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:31,mes:'2025-08',nome:'Luciana Falcão',valor:32,data:'28/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:32,mes:'2025-08',nome:'Elemilza Lima',valor:39,data:'29/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:33,mes:'2025-08',nome:'Adriano',valor:40,data:'29/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:34,mes:'2025-08',nome:'Natália',valor:39,data:'29/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:35,mes:'2025-08',nome:'Julião',valor:40,data:'29/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:36,mes:'2025-08',nome:'Fátima Selma',valor:34,data:'31/08/2025',canal:'whatsapp',produto:'ACE'},
+{id:37,mes:'2025-08',nome:'Gleisom',valor:32,data:'31/08/2025',canal:'whatsapp',produto:'ACE'},
+// ===== SETEMBRO 2025 =====
+{id:38,mes:'2025-09',nome:'Fábio Rodrigo',valor:39,data:'01/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:39,mes:'2025-09',nome:'Anderson Ferreira',valor:33,data:'02/09/2025',canal:'kiwify',produto:'ACE'},
+{id:40,mes:'2025-09',nome:'James Silva',valor:40,data:'03/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:41,mes:'2025-09',nome:'Sheyla de Jesus',valor:39,data:'03/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:42,mes:'2025-09',nome:'Guilherme',valor:39,data:'03/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:43,mes:'2025-09',nome:'Maria Isabel',valor:33,data:'05/09/2025',canal:'kiwify',produto:'ACE'},
+{id:44,mes:'2025-09',nome:'Janaína Siqueira',valor:33,data:'06/09/2025',canal:'kiwify',produto:'ACE'},
+{id:45,mes:'2025-09',nome:'Ivamdo (Ivam)',valor:39,data:'06/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:46,mes:'2025-09',nome:'Douglas Oliveira',valor:40,data:'07/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:47,mes:'2025-09',nome:'Marcos Vinícius',valor:39,data:'07/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:48,mes:'2025-09',nome:'Carlos Henrique',valor:39,data:'07/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:49,mes:'2025-09',nome:'Jemerson Oliveira',valor:33,data:'08/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:50,mes:'2025-09',nome:'Alessandra',valor:39,data:'08/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:51,mes:'2025-09',nome:'Eloisa Nogueira',valor:34,data:'09/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:52,mes:'2025-09',nome:'Eris Deevide',valor:39,data:'09/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:53,mes:'2025-09',nome:'Marisa Santos',valor:39,data:'09/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:54,mes:'2025-09',nome:'José Antônio',valor:40,data:'10/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:55,mes:'2025-09',nome:'Paulo Ricardo',valor:40,data:'10/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:56,mes:'2025-09',nome:'Simone Souza',valor:39,data:'11/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:57,mes:'2025-09',nome:'Filipe Araujo',valor:40,data:'11/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:58,mes:'2025-09',nome:'Dandrigo',valor:39,data:'11/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:59,mes:'2025-09',nome:'Roseane Medina',valor:78,data:'12/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:60,mes:'2025-09',nome:'Gildécio',valor:39,data:'12/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:61,mes:'2025-09',nome:'Anderson Costa',valor:39,data:'13/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:62,mes:'2025-09',nome:'Alba Oliveira',valor:39,data:'14/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:63,mes:'2025-09',nome:'Epitácio',valor:39,data:'14/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:64,mes:'2025-09',nome:'Luciana Azevedo',valor:33,data:'15/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:65,mes:'2025-09',nome:'Milena Cristina',valor:30,data:'15/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:66,mes:'2025-09',nome:'Gleydson Tomaz',valor:39,data:'15/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:67,mes:'2025-09',nome:'Jacksorey',valor:39,data:'16/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:68,mes:'2025-09',nome:'José Ricardo',valor:33,data:'18/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:69,mes:'2025-09',nome:'Adriana Rodrigues',valor:39,data:'18/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:70,mes:'2025-09',nome:'Silvana Alves',valor:39,data:'18/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:71,mes:'2025-09',nome:'Letícia',valor:40,data:'18/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:72,mes:'2025-09',nome:'Cleverson',valor:40,data:'18/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:73,mes:'2025-09',nome:'Rui Marco',valor:40,data:'19/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:74,mes:'2025-09',nome:'Pedro Ferreira',valor:33,data:'20/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:75,mes:'2025-09',nome:'Rafael Ribeiro',valor:40,data:'20/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:76,mes:'2025-09',nome:'Verônica Silva',valor:39,data:'21/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:77,mes:'2025-09',nome:'Felícia Valvina',valor:39,data:'22/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:78,mes:'2025-09',nome:'Alex Alves',valor:39,data:'22/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:79,mes:'2025-09',nome:'Vitor Carvalho',valor:40,data:'23/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:80,mes:'2025-09',nome:'Zilda de Brito',valor:39,data:'23/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:81,mes:'2025-09',nome:'Elias Emanuel',valor:39,data:'23/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:82,mes:'2025-09',nome:'Franquel Pereira',valor:39,data:'24/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:83,mes:'2025-09',nome:'Eduardo Barros',valor:40,data:'24/09/2025',canal:'whatsapp',produto:'ACS'},
+{id:84,mes:'2025-09',nome:'Leandro Luiz',valor:39,data:'24/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:85,mes:'2025-09',nome:'Lucas Batista',valor:39,data:'24/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:86,mes:'2025-09',nome:'Carlos Augusto',valor:33,data:'25/09/2025',canal:'kiwify',produto:'ACE'},
+{id:87,mes:'2025-09',nome:'Maria das Graças',valor:39,data:'26/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:88,mes:'2025-09',nome:'Erick Barbosa',valor:39,data:'26/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:89,mes:'2025-09',nome:'Cézar Augusto',valor:39,data:'27/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:90,mes:'2025-09',nome:'Mateus Luam',valor:33,data:'27/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:91,mes:'2025-09',nome:'Solange Rosa',valor:39,data:'27/09/2025',canal:'kiwify',produto:'ACE'},
+{id:92,mes:'2025-09',nome:'Nessandra',valor:33,data:'28/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:93,mes:'2025-09',nome:'Cizyo',valor:30,data:'29/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:94,mes:'2025-09',nome:'Gerilson',valor:39,data:'29/09/2025',canal:'whatsapp',produto:'ACE'},
+{id:95,mes:'2025-09',nome:'Danny',valor:39,data:'29/09/2025',canal:'whatsapp',produto:'ACE'},
+// ===== OUTUBRO 2025 =====
+{id:96,mes:'2025-10',nome:'Lucas Neves',valor:39,data:'01/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:97,mes:'2025-10',nome:'Lucas Santiago',valor:40,data:'02/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:98,mes:'2025-10',nome:'Gustavo Gutierres',valor:39,data:'02/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:99,mes:'2025-10',nome:'Jonas Jhonatan',valor:39,data:'03/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:100,mes:'2025-10',nome:'Rita da Guia',valor:35.9,data:'03/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:101,mes:'2025-10',nome:'Lulu',valor:33,data:'04/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:102,mes:'2025-10',nome:'Ivamdo',valor:20,data:'06/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:103,mes:'2025-10',nome:'José Henrique',valor:40,data:'06/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:104,mes:'2025-10',nome:'Filipe Arniso',valor:39,data:'07/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:105,mes:'2025-10',nome:'Josiane',valor:39,data:'07/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:106,mes:'2025-10',nome:'Tacianny',valor:39,data:'08/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:107,mes:'2025-10',nome:'Letícia Kristiny',valor:33,data:'09/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:108,mes:'2025-10',nome:'Carlos Augusto',valor:19,data:'10/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:109,mes:'2025-10',nome:'Lucas Gabriel',valor:40,data:'10/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:110,mes:'2025-10',nome:'Carlos Magno',valor:19,data:'10/10/2025',canal:'whatsapp',produto:'ACS'},
+{id:111,mes:'2025-10',nome:'Ivamdo Alves',valor:20,data:'10/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:112,mes:'2025-10',nome:'Bedê',valor:19,data:'10/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:113,mes:'2025-10',nome:'Rozana dos Anjos',valor:39,data:'13/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:114,mes:'2025-10',nome:'Maria Francisca',valor:39,data:'13/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:115,mes:'2025-10',nome:'Solange Aluno',valor:19,data:'13/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:116,mes:'2025-10',nome:'Luciene Batista',valor:39,data:'14/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:117,mes:'2025-10',nome:'Wanderson Almeida',valor:29,data:'14/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:118,mes:'2025-10',nome:'Clíviam',valor:39,data:'15/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:119,mes:'2025-10',nome:'Wanderson de Brito',valor:39,data:'15/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:120,mes:'2025-10',nome:'Abésio',valor:49,data:'17/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:121,mes:'2025-10',nome:'Rafael Santos',valor:20,data:'20/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:122,mes:'2025-10',nome:'Mailson Alves',valor:33,data:'21/10/2025',canal:'kiwify',produto:'ACE'},
+{id:123,mes:'2025-10',nome:'Favanny Alves',valor:39,data:'21/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:124,mes:'2025-10',nome:'Geraldo',valor:39,data:'21/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:125,mes:'2025-10',nome:'Kelly (Jaqueline Barbosa)',valor:39,data:'22/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:126,mes:'2025-10',nome:'Itamar Pereira',valor:33,data:'22/10/2025',canal:'kiwify',produto:'ACE'},
+{id:127,mes:'2025-10',nome:'Edes Castro',valor:50,data:'22/10/2025',canal:'whatsapp',produto:'ACS'},
+{id:128,mes:'2025-10',nome:'Carlos Alexandre',valor:39,data:'24/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:129,mes:'2025-10',nome:'Wesley Pereira',valor:39,data:'24/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:130,mes:'2025-10',nome:'Maria Josimeire',valor:33,data:'25/10/2025',canal:'kiwify',produto:'ACE'},
+{id:131,mes:'2025-10',nome:'Ismael Paulo',valor:33,data:'25/10/2025',canal:'kiwify',produto:'ACE'},
+{id:132,mes:'2025-10',nome:'Thiago de Lima',valor:40,data:'25/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:133,mes:'2025-10',nome:'Alyssen Luiz',valor:39,data:'25/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:134,mes:'2025-10',nome:'Maria Tamires',valor:39,data:'27/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:135,mes:'2025-10',nome:'Glauciene Reis',valor:39,data:'28/10/2025',canal:'whatsapp',produto:'ACE'},
+{id:136,mes:'2025-10',nome:'Ricardo da Cunha',valor:39,data:'30/10/2025',canal:'whatsapp',produto:'ACE'},
+// ===== NOVEMBRO 2025 =====
+{id:137,mes:'2025-11',nome:'Weslayne',valor:39,data:'02/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:138,mes:'2025-11',nome:'João Wanderley',valor:39,data:'03/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:139,mes:'2025-11',nome:'Eduardo Filipe',valor:39,data:'03/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:140,mes:'2025-11',nome:'Dulci',valor:20,data:'03/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:141,mes:'2025-11',nome:'Elizângela Maria',valor:39,data:'08/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:142,mes:'2025-11',nome:'Victoria Vilas',valor:39,data:'04/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:143,mes:'2025-11',nome:'Ana Iris Leite',valor:39,data:'04/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:144,mes:'2025-11',nome:'Fernanda Rodrigues',valor:39,data:'04/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:145,mes:'2025-11',nome:'Paloma Soares',valor:39,data:'06/11/2025',canal:'kiwify',produto:'ACE'},
+{id:146,mes:'2025-11',nome:'José da Guia',valor:39,data:'06/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:147,mes:'2025-11',nome:'Claudivan Ciro',valor:39,data:'06/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:148,mes:'2025-11',nome:'Welington',valor:33,data:'06/11/2025',canal:'kiwify',produto:'ACE'},
+{id:149,mes:'2025-11',nome:'Simone Câmargo',valor:33,data:'08/11/2025',canal:'kiwify',produto:'ACE'},
+{id:150,mes:'2025-11',nome:'Almir Almeida',valor:33,data:'08/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:151,mes:'2025-11',nome:'Paula Anderson',valor:39,data:'08/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:152,mes:'2025-11',nome:'Ana Liliam',valor:39,data:'11/11/2025',canal:'whatsapp',produto:'ACS'},
+{id:153,mes:'2025-11',nome:'Lenisson Bruno',valor:19,data:'11/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:154,mes:'2025-11',nome:'Esposa Lenisson',valor:39,data:'11/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:155,mes:'2025-11',nome:'Alisson José',valor:39,data:'11/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:156,mes:'2025-11',nome:'Fernando Pelais',valor:40,data:'11/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:157,mes:'2025-11',nome:'Adonias Correia',valor:33,data:'11/11/2025',canal:'kiwify',produto:'ACE'},
+{id:158,mes:'2025-11',nome:'Moises Pereira',valor:30,data:'11/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:159,mes:'2025-11',nome:'Luiz Fernando',valor:39,data:'11/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:160,mes:'2025-11',nome:'Almadeus Santos',valor:39,data:'12/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:161,mes:'2025-11',nome:'Gildácio Wagner',valor:19,data:'15/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:162,mes:'2025-11',nome:'Patrícia de Freitas',valor:39,data:'17/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:163,mes:'2025-11',nome:'Renata da Conceição',valor:30,data:'19/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:164,mes:'2025-11',nome:'Jéssica Cristiane',valor:39,data:'19/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:165,mes:'2025-11',nome:'Ismael Paiva',valor:33,data:'20/11/2025',canal:'whatsapp',produto:'ACE'},
+{id:166,mes:'2025-11',nome:'Thiago Francisco',valor:33,data:'24/11/2025',canal:'kiwify',produto:'ACE'},
+// ===== DEZEMBRO 2025 =====
+{id:167,mes:'2025-12',nome:'Antônio Cícero',valor:39,data:'02/12/2025',canal:'whatsapp',produto:'ACE'},
+{id:168,mes:'2025-12',nome:'Luiz Flávio',valor:39,data:'03/12/2025',canal:'whatsapp',produto:'ACE'},
+{id:169,mes:'2025-12',nome:'Juracy Carvalho',valor:39,data:'03/12/2025',canal:'whatsapp',produto:'ACE'},
+{id:170,mes:'2025-12',nome:'Jozenildo Silva',valor:39,data:'06/12/2025',canal:'whatsapp',produto:'ACE'},
+{id:171,mes:'2025-12',nome:'Jhennifer Horrana',valor:39,data:'09/12/2025',canal:'whatsapp',produto:'ACS'},
+{id:172,mes:'2025-12',nome:'Tatiama Campos',valor:39,data:'10/12/2025',canal:'whatsapp',produto:'ACE'},
+{id:173,mes:'2025-12',nome:'Alessandro Gomes',valor:39,data:'10/12/2025',canal:'whatsapp',produto:'ACE'},
+{id:174,mes:'2025-12',nome:'Renata de Almeida',valor:39,data:'11/12/2025',canal:'whatsapp',produto:'ACE'},
+{id:175,mes:'2025-12',nome:'Vinícius Almeida',valor:33,data:'12/12/2025',canal:'kiwify',produto:'ACE'},
+{id:176,mes:'2025-12',nome:'Vaneza Candida',valor:39,data:'13/12/2025',canal:'whatsapp',produto:'ACE'},
+{id:177,mes:'2025-12',nome:'Kauan Orlando',valor:39.9,data:'14/12/2025',canal:'whatsapp',produto:'ACS'},
+{id:178,mes:'2025-12',nome:'Pedro Marcelo',valor:39,data:'14/12/2025',canal:'whatsapp',produto:'ACE'},
+{id:179,mes:'2025-12',nome:'Maria Aparecida',valor:37,data:'15/12/2025',canal:'whatsapp',produto:'ACE'},
+{id:180,mes:'2025-12',nome:'Levisson Antônio',valor:39,data:'15/12/2025',canal:'whatsapp',produto:'ACE'},
+{id:181,mes:'2025-12',nome:'José Marcos',valor:39,data:'17/12/2025',canal:'whatsapp',produto:'ACE'},
+{id:182,mes:'2025-12',nome:'Jéssica Maria',valor:39,data:'22/12/2025',canal:'whatsapp',produto:'ACE'},
+{id:183,mes:'2025-12',nome:'Francisco Miguéias',valor:39,data:'24/12/2025',canal:'whatsapp',produto:'ACE'},
+{id:184,mes:'2025-12',nome:'Gabriela Tavares',valor:39,data:'24/12/2025',canal:'whatsapp',produto:'ACE'},
+{id:185,mes:'2025-12',nome:'Marcos Santos',valor:39,data:'24/12/2025',canal:'whatsapp',produto:'ACE'},
+{id:186,mes:'2025-12',nome:'Andréia da Silva',valor:39,data:'26/12/2025',canal:'whatsapp',produto:'ACE'},
+{id:187,mes:'2025-12',nome:'Mateus Henriq',valor:39,data:'26/12/2025',canal:'whatsapp',produto:'ACE'},
+{id:188,mes:'2025-12',nome:'Denilson de Azevedo',valor:33,data:'27/12/2025',canal:'kiwify',produto:'ACE'},
+{id:189,mes:'2025-12',nome:'Fábio Rodrigo',valor:39,data:'29/12/2025',canal:'whatsapp',produto:'ACE'},
+{id:190,mes:'2025-12',nome:'João Pedro',valor:39,data:'30/12/2025',canal:'whatsapp',produto:'ACE'},
+// ===== JANEIRO 2026 =====
+{id:191,mes:'2026-01',nome:'Antônio da Cruz',valor:39,data:'01/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:192,mes:'2026-01',nome:'Maria das Graças',valor:39,data:'02/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:193,mes:'2026-01',nome:'Jailson Lima',valor:39,data:'02/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:194,mes:'2026-01',nome:'Odley Rodrigues',valor:39,data:'03/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:195,mes:'2026-01',nome:'Paulo Roberto',valor:33,data:'03/01/2026',canal:'kiwify',produto:'ACE'},
+{id:196,mes:'2026-01',nome:'Luanda Silva',valor:39,data:'05/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:197,mes:'2026-01',nome:'Eliabi Matos',valor:39,data:'05/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:198,mes:'2026-01',nome:'Marcos da Silva',valor:39,data:'06/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:199,mes:'2026-01',nome:'Ronaldo Monteiro',valor:39,data:'06/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:200,mes:'2026-01',nome:'Meirilame Araúso',valor:39,data:'06/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:201,mes:'2026-01',nome:'Aline Marcela',valor:40,data:'06/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:202,mes:'2026-01',nome:'Lídia Stefanni',valor:39,data:'06/01/2026',canal:'kiwify',produto:'ACE'},
+{id:203,mes:'2026-01',nome:'Lindete Maremi',valor:33,data:'07/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:204,mes:'2026-01',nome:'Fransisco Marlon',valor:39.9,data:'07/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:205,mes:'2026-01',nome:'Leandro',valor:39,data:'10/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:206,mes:'2026-01',nome:'Maria Helena',valor:39,data:'13/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:207,mes:'2026-01',nome:'Douglas Gabriel',valor:39,data:'14/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:208,mes:'2026-01',nome:'Roberto Nascimento',valor:39,data:'14/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:209,mes:'2026-01',nome:'Lucas Morais',valor:39,data:'16/01/2026',canal:'kiwify',produto:'ACE'},
+{id:210,mes:'2026-01',nome:'Ederson dos Santos',valor:33,data:'19/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:211,mes:'2026-01',nome:'José William',valor:33,data:'20/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:212,mes:'2026-01',nome:'Disley (Israel)',valor:39,data:'20/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:213,mes:'2026-01',nome:'Marismo do Rosário',valor:39,data:'21/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:214,mes:'2026-01',nome:'Narciso Oliveira',valor:39,data:'21/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:215,mes:'2026-01',nome:'Raquel Almeida',valor:40,data:'22/01/2026',canal:'kiwify',produto:'ACE'},
+{id:216,mes:'2026-01',nome:'José Nascimento',valor:33,data:'24/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:217,mes:'2026-01',nome:'Vicente (Davi)',valor:35,data:'24/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:218,mes:'2026-01',nome:'Icmar de Oliveira',valor:39,data:'26/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:219,mes:'2026-01',nome:'Dayse (Paula) PDF+Edital',valor:54,data:'27/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:220,mes:'2026-01',nome:'Marlon Brasileiro',valor:39,data:'28/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:221,mes:'2026-01',nome:'Euzilene Alves',valor:39,data:'29/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:222,mes:'2026-01',nome:'Sandemberg de Sambo',valor:39,data:'29/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:223,mes:'2026-01',nome:'Marco Antônio Becker',valor:39,data:'29/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:224,mes:'2026-01',nome:'Evlamo Rodrigues',valor:40,data:'30/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:225,mes:'2026-01',nome:'Meire Cristiane',valor:39,data:'30/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:226,mes:'2026-01',nome:'Juliana Rodrigues',valor:33,data:'30/01/2026',canal:'whatsapp',produto:'ACE'},
+{id:227,mes:'2026-01',nome:'Cícera Raissa',valor:39,data:'31/01/2026',canal:'whatsapp',produto:'ACE'},
+// ===== FEVEREIRO 2026 =====
+{id:228,mes:'2026-02',nome:'Edilame (Tiarles)',valor:39,data:'02/02/2026',canal:'whatsapp',produto:'ACE'},
+{id:229,mes:'2026-02',nome:'Rafael Rodrigues',valor:39,data:'02/02/2026',canal:'whatsapp',produto:'ACE'},
+{id:230,mes:'2026-02',nome:'João Gabriel',valor:30,data:'03/02/2026',canal:'whatsapp',produto:'ACE'},
+{id:231,mes:'2026-02',nome:'Cosama Ferreira',valor:40,data:'05/02/2026',canal:'whatsapp',produto:'ACE'},
+{id:232,mes:'2026-02',nome:'Maria Havane',valor:39,data:'07/02/2026',canal:'whatsapp',produto:'ACE'},
+{id:233,mes:'2026-02',nome:'Rosana Oliveira',valor:33,data:'09/02/2026',canal:'kiwify',produto:'ACE'},
+{id:234,mes:'2026-02',nome:'Diego Ribeiro',valor:40,data:'10/02/2026',canal:'whatsapp',produto:'ACE'},
+{id:235,mes:'2026-02',nome:'Helen Lamares',valor:33,data:'10/02/2026',canal:'kiwify',produto:'ACE'},
+{id:236,mes:'2026-02',nome:'Juliana Pereira',valor:33,data:'11/02/2026',canal:'whatsapp',produto:'ACE'},
+{id:237,mes:'2026-02',nome:'Cristiane dos Santos',valor:33,data:'16/02/2026',canal:'kiwify',produto:'ACE'},
+{id:238,mes:'2026-02',nome:'Eliama Paz',valor:33,data:'18/02/2026',canal:'whatsapp',produto:'ACE'},
+{id:239,mes:'2026-02',nome:'Francisco Henrique',valor:40,data:'19/02/2026',canal:'whatsapp',produto:'ACE'},
+{id:240,mes:'2026-02',nome:'Mauro Freitas',valor:29,data:'21/02/2026',canal:'whatsapp',produto:'ACE'},
+{id:241,mes:'2026-02',nome:'Edilcide Damas',valor:39,data:'21/02/2026',canal:'whatsapp',produto:'ACE'},
+{id:242,mes:'2026-02',nome:'Márcio Pereira',valor:33,data:'23/02/2026',canal:'kiwify',produto:'ACE'},
+{id:243,mes:'2026-02',nome:'Mateus de Oliveira',valor:39,data:'24/02/2026',canal:'whatsapp',produto:'ACE'},
+{id:244,mes:'2026-02',nome:'Adriano Vicente',valor:33,data:'25/02/2026',canal:'whatsapp',produto:'ACE'},
+{id:245,mes:'2026-02',nome:'Sebastião Xavier',valor:33,data:'27/02/2026',canal:'whatsapp',produto:'ACE'},
+{id:246,mes:'2026-02',nome:'Maria das Graças',valor:39,data:'27/02/2026',canal:'whatsapp',produto:'ACE'},
+{id:247,mes:'2026-02',nome:'André Cordeiro',valor:39,data:'28/02/2026',canal:'whatsapp',produto:'ACE'},
+{id:248,mes:'2026-02',nome:'Damila Conceição',valor:39,data:'28/02/2026',canal:'whatsapp',produto:'ACE'},
+// ===== MARÇO 2026 =====
+{id:249,mes:'2026-03',nome:'Ana Paula Tenório',valor:40,data:'03/03/2026',canal:'whatsapp',produto:'ACE'},
+{id:250,mes:'2026-03',nome:'Severino Francisco',valor:39,data:'03/03/2026',canal:'whatsapp',produto:'ACE'},
+{id:251,mes:'2026-03',nome:'Maria José',valor:40,data:'03/03/2026',canal:'whatsapp',produto:'ACE'},
+{id:252,mes:'2026-03',nome:'Francisco Barroso',valor:33,data:'04/03/2026',canal:'kiwify',produto:'ACE'},
+{id:253,mes:'2026-03',nome:'Rita de Cássia',valor:39.4,data:'04/03/2026',canal:'kiwify',produto:'ACE'},
+{id:254,mes:'2026-03',nome:'Alisson Bispo',valor:33,data:'05/03/2026',canal:'kiwify',produto:'ACE'},
+{id:255,mes:'2026-03',nome:'Maiane Gabriela',valor:39.9,data:'05/03/2026',canal:'whatsapp',produto:'ACE'},
+{id:256,mes:'2026-03',nome:'Leandro Bernardo',valor:33,data:'11/03/2026',canal:'kiwify',produto:'ACE'},
+{id:257,mes:'2026-03',nome:'Daniele de Freitas',valor:39.9,data:'12/03/2026',canal:'whatsapp',produto:'ACE'},
+{id:258,mes:'2026-03',nome:'Josué Batista',valor:37.9,data:'12/03/2026',canal:'whatsapp',produto:'ACE'},
+{id:259,mes:'2026-03',nome:'José Mario',valor:30,data:'12/03/2026',canal:'whatsapp',produto:'ACE'},
+{id:260,mes:'2026-03',nome:'Geovana Arantes',valor:39.9,data:'13/03/2026',canal:'whatsapp',produto:'ACE'},
+{id:261,mes:'2026-03',nome:'Jefferson Pereira',valor:39.9,data:'15/03/2026',canal:'whatsapp',produto:'ACE'},
+{id:262,mes:'2026-03',nome:'Cristiano Duarte',valor:33,data:'16/03/2026',canal:'kiwify',produto:'ACE'},
+{id:263,mes:'2026-03',nome:'Géssica Ariana',valor:33,data:'16/03/2026',canal:'kiwify',produto:'ACE'},
+{id:264,mes:'2026-03',nome:'Vinícius do Nascimento',valor:39,data:'17/03/2026',canal:'whatsapp',produto:'ACE'},
+{id:265,mes:'2026-03',nome:'Wuillas Fernando',valor:39.9,data:'18/03/2026',canal:'whatsapp',produto:'ACE'},
+{id:266,mes:'2026-03',nome:'Ivanildo Alves',valor:40,data:'18/03/2026',canal:'whatsapp',produto:'ACE'},
+{id:267,mes:'2026-03',nome:'Dinaldo Araujo',valor:39.9,data:'20/03/2026',canal:'whatsapp',produto:'ACE'},
+{id:268,mes:'2026-03',nome:'Maria Ingryd do Nascimento',valor:39.9,data:'21/03/2026',canal:'kiwify',produto:'ACE'},
+{id:269,mes:'2026-03',nome:'Viviam Barbosa',valor:33,data:'23/03/2026',canal:'kiwify',produto:'ACS'},
+{id:270,mes:'2026-03',nome:'Rogério Ferreira',valor:33,data:'24/03/2026',canal:'kiwify',produto:'ACS'},
+{id:271,mes:'2026-03',nome:'Vilma (Manoel)',valor:39.9,data:'25/03/2026',canal:'whatsapp',produto:'ACE'},
+{id:272,mes:'2026-03',nome:'Jesus do Nascimento',valor:39.9,data:'25/03/2026',canal:'whatsapp',produto:'ACE'},
+{id:273,mes:'2026-03',nome:'Denis Cardoso',valor:39.9,data:'26/03/2026',canal:'whatsapp',produto:'ACE'},
+{id:274,mes:'2026-03',nome:'Thiago Alves',valor:40,data:'30/03/2026',canal:'whatsapp',produto:'ACE'},
+{id:275,mes:'2026-03',nome:'Raquel Almeida',valor:100,data:'31/03/2026',canal:'mentoria',produto:'Mentoria'},
+{id:276,mes:'2026-03',nome:'João Alexandre',valor:35,data:'31/03/2026',canal:'whatsapp',produto:'ACE'},
+// ===== ABRIL 2026 =====
+{id:277,mes:'2026-04',nome:'Lucas de Moraes',valor:39.9,data:'01/04/2026',canal:'whatsapp',produto:'ACE'},
+{id:278,mes:'2026-04',nome:'Cristiano Sarolinha',valor:53,data:'01/04/2026',canal:'whatsapp',produto:'ACE'},
+{id:279,mes:'2026-04',nome:'Maria Luísa',valor:39.9,data:'03/04/2026',canal:'whatsapp',produto:'ACE'},
+{id:280,mes:'2026-04',nome:'Moizes Martins',valor:39.9,data:'05/04/2026',canal:'whatsapp',produto:'ACE'},
+{id:281,mes:'2026-04',nome:'Alan Rodrigues',valor:30,data:'07/04/2026',canal:'whatsapp',produto:'ACE'},
+{id:282,mes:'2026-04',nome:'Mirielly Conceição',valor:39.9,data:'07/04/2026',canal:'whatsapp',produto:'ACE'},
+{id:283,mes:'2026-04',nome:'Dennis Franco',valor:39.9,data:'08/04/2026',canal:'whatsapp',produto:'ACE'},
+{id:284,mes:'2026-04',nome:'Liliane Mesa',valor:53,data:'08/04/2026',canal:'kiwify',produto:'ACE'},
+{id:285,mes:'2026-04',nome:'Andréia Maria',valor:40,data:'10/04/2026',canal:'whatsapp',produto:'ACE'},
+{id:286,mes:'2026-04',nome:'Vitória Queiroz',valor:40,data:'11/04/2026',canal:'whatsapp',produto:'ACE'},
+{id:287,mes:'2026-04',nome:'Adílio de Almeida',valor:39.9,data:'13/04/2026',canal:'whatsapp',produto:'ACE'},
+{id:288,mes:'2026-04',nome:'Bruno Leonardo',valor:40,data:'14/04/2026',canal:'whatsapp',produto:'ACE'},
+{id:289,mes:'2026-04',nome:'Maria das Dores',valor:39.9,data:'22/04/2026',canal:'whatsapp',produto:'ACE'},
+{id:290,mes:'2026-04',nome:'Rafael Pereira',valor:39.9,data:'23/04/2026',canal:'whatsapp',produto:'ACE'},
+{id:291,mes:'2026-04',nome:'Simone Souza',valor:22,data:'23/04/2026',canal:'whatsapp',produto:'ACE'},
+{id:292,mes:'2026-04',nome:'Dani Mattos',valor:40,data:'24/04/2026',canal:'whatsapp',produto:'ACE'},
+{id:293,mes:'2026-04',nome:'Edmilson Soares',valor:39.9,data:'27/04/2026',canal:'whatsapp',produto:'ACE'},
+{id:294,mes:'2026-04',nome:'Antônio Lima',valor:40,data:'28/04/2026',canal:'whatsapp',produto:'ACE'},
+{id:295,mes:'2026-04',nome:'Adrivan Henrique',valor:40,data:'28/04/2026',canal:'whatsapp',produto:'ACE'},
+{id:296,mes:'2026-04',nome:'Elaine da Silva',valor:39.9,data:'28/04/2026',canal:'whatsapp',produto:'ACE'},
+{id:297,mes:'2026-04',nome:'Elaine da Silva',valor:100,data:'28/04/2026',canal:'mentoria',produto:'Mentoria'},
+// ===== MAIO 2026 =====
+{id:298,mes:'2026-05',nome:'Antônia Evanildes',valor:39.9,data:'01/05/2026',canal:'whatsapp',produto:'ACE'},
+{id:299,mes:'2026-05',nome:'Antônio Carlos',valor:40,data:'02/05/2026',canal:'whatsapp',produto:'ACE'},
+{id:300,mes:'2026-05',nome:'Carla Priscila',valor:39.9,data:'04/05/2026',canal:'whatsapp',produto:'ACE'},
+{id:301,mes:'2026-05',nome:'Fernanda Martins',valor:39.9,data:'05/05/2026',canal:'whatsapp',produto:'ACE'},
+{id:302,mes:'2026-05',nome:'Hery Bicrondson',valor:50,data:'05/05/2026',canal:'whatsapp',produto:'ACE'},
+{id:303,mes:'2026-05',nome:'Gideão Trocato',valor:50,data:'07/05/2026',canal:'whatsapp',produto:'ACE'},
+{id:304,mes:'2026-05',nome:'Maria Francisca',valor:59.9,data:'11/05/2026',canal:'whatsapp',produto:'ACE'},
+{id:305,mes:'2026-05',nome:'Thaynara Raquel',valor:43.9,data:'13/05/2026',canal:'whatsapp',produto:'ACE'},
+{id:306,mes:'2026-05',nome:'Wanderberg Félix',valor:50,data:'14/05/2026',canal:'whatsapp',produto:'ACE'},
+{id:307,mes:'2026-05',nome:'Mateus Rocha',valor:39.9,data:'15/05/2026',canal:'whatsapp',produto:'ACE'},
+{id:308,mes:'2026-05',nome:'Victor Emanuel',valor:42.92,data:'16/05/2026',canal:'kiwify',produto:'ACE'},
+{id:309,mes:'2026-05',nome:'Valdice Baima',valor:33.82,data:'16/05/2026',canal:'whatsapp',produto:'ACS'},
+{id:310,mes:'2026-05',nome:'Vandelice Baima',valor:49.5,data:'16/05/2026',canal:'whatsapp',produto:'ACE'},
+{id:311,mes:'2026-05',nome:'Ezequiel Thomas',valor:49.9,data:'18/05/2026',canal:'kiwify',produto:'ACE'},
+{id:312,mes:'2026-05',nome:'Samuel Monteiri',valor:42.9,data:'19/05/2026',canal:'kiwify',produto:'ACE'},
+{id:313,mes:'2026-05',nome:'Eduardo Morais',valor:49.9,data:'19/05/2026',canal:'whatsapp',produto:'ACE'},
+{id:314,mes:'2026-05',nome:'Maria Luísa',valor:110,data:'20/05/2026',canal:'mentoria',produto:'Mentoria'},
+{id:315,mes:'2026-05',nome:'Débora Maria',valor:42.92,data:'20/05/2026',canal:'kiwify',produto:'ACE'},
+{id:316,mes:'2026-05',nome:'Isbele (João Bosco)',valor:39.8,data:'21/05/2026',canal:'whatsapp',produto:'ACS'},
+{id:317,mes:'2026-05',nome:'Romeria Davma',valor:33.82,data:'22/05/2026',canal:'kiwify',produto:'ACS'},
+{id:318,mes:'2026-05',nome:'Pedro Paulo',valor:40,data:'26/05/2026',canal:'whatsapp',produto:'ACE'},
+{id:319,mes:'2026-05',nome:'Ivana Maria',valor:100,data:'26/05/2026',canal:'mentoria',produto:'Mentoria'},
+{id:320,mes:'2026-05',nome:'Alzenir Alves',valor:42.92,data:'26/05/2026',canal:'kiwify',produto:'ACS'},
+{id:321,mes:'2026-05',nome:'Thaynara Raquel',valor:20,data:'28/05/2026',canal:'whatsapp',produto:'ACE'},
+{id:322,mes:'2026-05',nome:'Venda WhatsApp',valor:49.90,data:'29/05/2026',canal:'whatsapp',produto:'ACS'},
+{id:323,mes:'2026-05',nome:'Comprador WhatsApp',valor:20,data:'31/05/2026',canal:'whatsapp',produto:'ACE'},
+{id:324,mes:'2026-05',nome:'Comprador WhatsApp 2',valor:50,data:'31/05/2026',canal:'whatsapp',produto:'ACE'},
+// ===== JUNHO 2026 =====
+{id:325,mes:'2026-06',nome:'Pedro Paulo',valor:20,data:'01/06/2026',canal:'whatsapp',produto:'ACE'},
+{id:326,mes:'2026-06',nome:'Ivana Maria',valor:50,data:'03/06/2026',canal:'whatsapp',produto:'ACE'},
+{id:327,mes:'2026-06',nome:'Alzenir Alves',valor:42.92,data:'03/06/2026',canal:'kiwify',produto:'ACS'},
+{id:328,mes:'2026-06',nome:'Thaynara Raquel',valor:100,data:'04/06/2026',canal:'mentoria',produto:'Mentoria'},
+];
+
+// Load saved extra sales from localStorage
+let savedExtra = [];
+try { savedExtra = JSON.parse(localStorage.getItem('extra_sales') || '[]'); } catch(e){}
+let nextId = 400;
+savedExtra.forEach(s => { s.id = nextId++; vendas.push(s); });
+
+let filtros = {mes:'todos', canal:'todos', produto:'todos'};
+
+function nomeCanal(c) { return c==='kiwify'?'🟠 Kiwify':c==='mentoria'?'🎓 Mentoria':'📱 WhatsApp'; }
+function nomeProd(p) { return p==='ACS'?'🏥 ACS':p==='Mentoria'?'🎓 Mentoria':'🦟 ACE'; }
+function badgeCanal(c) { return c==='kiwify'?'b-kiwify':c==='mentoria'?'b-mentoria':'b-whats'; }
+function badgeProd(p) { return p==='ACS'?'b-acs':p==='Mentoria'?'b-mentoria':'b-ace'; }
+function brl(v) { return 'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+function buildMesFilter() {
+  const bar = document.getElementById('filter-mes');
+  const meses = [...new Set(vendas.map(v=>v.mes))].sort();
+  bar.innerHTML = '<button class="filter-btn active" onclick="setFiltro(\'mes\',\'todos\',this)">Todos meses</button>';
+  meses.forEach(m => {
+    const info = MESES_BASE.find(x=>x.mes===m);
+    const label = info ? info.nome : m;
+    bar.innerHTML += `<button class="filter-btn" onclick="setFiltro('mes','${m}',this)">${label}</button>`;
+  });
+}
+
+function setFiltro(tipo, val, btn) {
+  filtros[tipo] = val;
+  // reset other same-group buttons
+  const allBtns = btn.parentElement.querySelectorAll('.filter-btn');
+  allBtns.forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  // if it was a produto filter, also clear canal active and vice versa only for mes group
+  render();
+}
+
+function getFiltered() {
+  return vendas.filter(v => {
+    if (filtros.mes !== 'todos' && v.mes !== filtros.mes) return false;
+    if (filtros.canal !== 'todos' && v.canal !== filtros.canal) return false;
+    if (filtros.produto !== 'todos' && v.produto !== filtros.produto) return false;
+    return true;
+  });
+}
+
+function render() {
+  const filtered = getFiltered();
+  const tbody = document.getElementById('sales-tbody');
+  let total = 0;
+  tbody.innerHTML = filtered.map((v,i) => {
+    total += v.valor;
+    return `<tr>
+      <td style="color:#5a6080;font-size:11px">${i+1}</td>
+      <td><strong style="color:#e8eaf0">${v.nome}</strong></td>
+      <td><span class="badge ${badgeProd(v.produto)}">${nomeProd(v.produto)}</span></td>
+      <td><span class="badge ${badgeCanal(v.canal)}">${nomeCanal(v.canal)}</span></td>
+      <td style="color:#7b82a0;font-size:12px">${v.data}</td>
+      <td style="text-align:right;font-weight:700;color:#4ade80">${brl(v.valor)}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('count-info').textContent = filtered.length + ' vendas encontradas';
+  document.getElementById('total-filtrado').textContent = brl(total);
+  updateKpis();
+}
+
+function updateKpis() {
+  const total = vendas.reduce((a,v)=>a+v.valor,0);
+  document.getElementById('k-total').textContent = brl(total);
+  const mesesCompletos = MESES_BASE.filter(m=>m.mes!==_mesAtualKey);
+  const avgReceita = mesesCompletos.reduce((a,m)=>a+m.receita,0)/mesesCompletos.length;
+  document.getElementById('k-avg').textContent = brl(avgReceita);
+  document.getElementById('k-qtd').textContent = vendas.length + ' vendas';
+
+  document.getElementById('k-mes-label').textContent = '🟢 ' + _mesAtualNome + ' atual';
+  document.getElementById('k-proj-label').textContent = '🎯 Projeção ' + _mesAtualNome;
+
+  const mesAtualVendas = vendas.filter(v=>v.mes===_mesAtualKey);
+  const mesAtualTotal = mesAtualVendas.reduce((a,v)=>a+v.valor,0);
+  document.getElementById('k-maio').textContent = brl(mesAtualTotal);
+  document.getElementById('k-maio-sub').textContent = mesAtualVendas.length + ' vendas · em andamento';
+
+  const diasPassados = _diaAtual > 0 ? _diaAtual : 1;
+  const ritmo = mesAtualVendas.length / diasPassados;
+  const projQtd = Math.round(ritmo * _diasNoMes);
+  const avgPreco = mesAtualVendas.length > 0 ? mesAtualTotal / mesAtualVendas.length : 40;
+  document.getElementById('k-proj').textContent = '~'+brl(projQtd * avgPreco);
+
+  // canal stats
+  const whats = vendas.filter(v=>v.canal==='whatsapp');
+  const kiwi = vendas.filter(v=>v.canal==='kiwify');
+  const mentor = vendas.filter(v=>v.canal==='mentoria');
+  document.getElementById('s-whats').textContent = whats.length + ' · ' + brl(whats.reduce((a,v)=>a+v.valor,0));
+  document.getElementById('s-kiwify').textContent = kiwi.length + ' · ' + brl(kiwi.reduce((a,v)=>a+v.valor,0));
+  document.getElementById('s-mentoria').textContent = mentor.length + ' · ' + brl(mentor.reduce((a,v)=>a+v.valor,0));
+  const ace = vendas.filter(v=>v.produto==='ACE');
+  const acs = vendas.filter(v=>v.produto==='ACS');
+  document.getElementById('s-ace').textContent = ace.length + ' vendas';
+  document.getElementById('s-acs').textContent = acs.length + ' vendas';
+  document.getElementById('s-pdfs').textContent = (ace.length+acs.length) + ' PDFs';
+
+  document.getElementById('last-update').textContent = 'Atualizado: ' + new Date().toLocaleDateString('pt-BR');
+}
+
+function addVenda() {
+  const nome = document.getElementById('f-nome').value.trim();
+  const valorStr = document.getElementById('f-valor').value.replace('R$','').replace(',','.').trim();
+  const valor = parseFloat(valorStr);
+  const canal = document.getElementById('f-canal').value;
+  const produto = document.getElementById('f-produto').value;
+  if (!nome || isNaN(valor) || valor <= 0) { alert('Preencha nome e valor!'); return; }
+  const hoje = new Date();
+  const data = String(hoje.getDate()).padStart(2,'0')+'/'+String(hoje.getMonth()+1).padStart(2,'0')+'/'+hoje.getFullYear();
+  const mes = hoje.getFullYear()+'-'+String(hoje.getMonth()+1).padStart(2,'0');
+  const nova = {mes, nome, valor, data, canal, produto};
+  vendas.push({id:nextId++, ...nova});
+  savedExtra.push(nova);
+  try { localStorage.setItem('extra_sales', JSON.stringify(savedExtra)); } catch(e){}
+  document.getElementById('f-nome').value = '';
+  document.getElementById('f-valor').value = '';
+  render();
+  updateCharts();
+}
+
+// Charts
+let chartReceita, chartPdf;
+function buildCharts() {
+  const meses = MESES_BASE.map(m=>m.nome);
+  const receitas = MESES_BASE.map(m => {
+    if (m.mes === _mesAtualKey) return +(vendas.filter(v=>v.mes===_mesAtualKey).reduce((a,v)=>a+v.valor,0).toFixed(2));
+    return m.receita;
+  });
+  const qtds = MESES_BASE.map(m => {
+    if (m.mes === _mesAtualKey) return vendas.filter(v=>v.mes===_mesAtualKey).length;
+    return m.vendas;
+  });
+  const cores = receitas.map((v,i) => {
+    if (i===MESES_BASE.length-1) return '#60a5fa';
+    if (v===Math.max(...receitas.slice(0,-1))) return '#4ade80';
+    return '#3b5bdb';
+  });
+
+  chartReceita = new Chart(document.getElementById('chartReceita'), {
+    type:'bar',
+    data:{labels:meses,datasets:[{data:receitas,backgroundColor:cores,borderRadius:6,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'R$ '+c.raw.toLocaleString('pt-BR',{minimumFractionDigits:2})}}},scales:{x:{ticks:{color:'#5a6080',font:{size:10}},grid:{color:'rgba(255,255,255,0.05)'}},y:{ticks:{color:'#5a6080',font:{size:10},callback:v=>'R$'+(v/1000).toFixed(0)+'k'},grid:{color:'rgba(255,255,255,0.05)'}}}}
+  });
+
+  chartPdf = new Chart(document.getElementById('chartPdf'), {
+    type:'line',
+    data:{labels:meses,datasets:[{data:qtds,borderColor:'#60a5fa',backgroundColor:'rgba(96,165,250,0.08)',borderWidth:2,pointRadius:3,tension:0.3,fill:true}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#5a6080',font:{size:9}},grid:{color:'rgba(255,255,255,0.03)'}},y:{ticks:{color:'#5a6080',font:{size:9}},grid:{color:'rgba(255,255,255,0.03)'}}}}
+  });
+}
+
+function updateCharts() {
+  const idx = MESES_BASE.findIndex(m=>m.mes===_mesAtualKey);
+  const mesTotal = +(vendas.filter(v=>v.mes===_mesAtualKey).reduce((a,v)=>a+v.valor,0).toFixed(2));
+  const mesQtd = vendas.filter(v=>v.mes===_mesAtualKey).length;
+  if (idx >= 0) {
+    chartReceita.data.datasets[0].data[idx] = mesTotal;
+    chartPdf.data.datasets[0].data[idx] = mesQtd;
+  }
+  chartReceita.update();
+  chartPdf.update();
+}
+
+buildMesFilter();
+buildCharts();
+render();
+</script>
+</body>
+</html>
